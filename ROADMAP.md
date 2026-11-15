@@ -10,7 +10,7 @@ LMS permissions.
 
 - [x] Batch input: `--input-file` with one URL per line, plus `--skip-existing`
 - [ ] Searchable PDFs: optional OCR text layer (`--ocr`)
-- [ ] `--dry-run` that only lists the decks found on a page
+- [x] `--dry-run` that only lists the decks found on a page
 - [ ] Course-level mode: crawl a Canvas modules page for all slide pages
 - [ ] Retry failed slides with increasing delay
 - [ ] Progress bar instead of per-slide log lines
@@ -21,4 +21,5 @@ LMS permissions.
 
 ## Changelog
 
+- 2026-11-15: Added `--dry-run` (lists decks and planned output files without capturing) and a pure `plan` module; tests added.
 - 2026-11-01: Added `-i/--input-file` (URL list files, `-` for stdin) and `--skip-existing`; tests added.

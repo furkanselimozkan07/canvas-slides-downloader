@@ -88,6 +88,7 @@ slides-dl URL [URL ...] [options]
 | `--max-steps N` | `600` | Safety limit on slide/animation steps per deck |
 | `-i, --input-file FILE` | | Read URLs from a text file, one per line (`-` for stdin; `#` comments allowed) |
 | `--skip-existing` | | Skip decks whose output files already exist |
+| `--dry-run` | | List the decks found on each page and the files that would be written, without capturing anything |
 | `-v, --verbose` | | Debug output |
 
 Examples:
@@ -106,6 +107,9 @@ slides-dl "https://docs.google.com/presentation/d/e/2PACX-.../pub" -n Week5 --sc
 
 # Download from a list (one URL per line), skipping decks you already have
 slides-dl -i lectures.txt --skip-existing -o ~/Courses/CS101
+
+# Just see which decks a page contains and where they would be saved
+slides-dl --dry-run https://canvas.example.edu/courses/123/pages/lecture-02-slides
 ```
 
 With `run.bat` you can also pass the same options on the command line:
@@ -147,6 +151,7 @@ src/slides_downloader/
 ├── discover.py   # find embedded decks on an LMS page (handles login)
 ├── capture.py    # step through a deck and screenshot each slide
 ├── export.py     # PDF / PPTX / PNG writers
+├── plan.py       # dry-run planning (what would be downloaded where)
 ├── browser.py    # browser launch with Chromium → Chrome → Edge fallback
 ├── urls.py       # pure URL helpers
 └── errors.py     # user-facing exception types

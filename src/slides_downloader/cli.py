@@ -15,6 +15,7 @@ from slides_downloader.capture import CaptureOptions, capture_deck
 from slides_downloader.discover import find_embedded_decks
 from slides_downloader.errors import CaptureError, SlidesDownloaderError
 from slides_downloader.export import DEFAULT_FORMATS, FORMATS, export, outputs_exist
+from slides_downloader.plan import deck_name, format_plan, plan_decks
 from slides_downloader.urls import is_google_slides_url, name_from_url, parse_url_list, to_embed_url
 
 log = logging.getLogger("slides_downloader")
@@ -55,6 +56,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--skip-existing", action="store_true",
         help="do not capture a deck again if all requested output files already exist",
+    )
+    parser.add_argument(
+        "--dry-run", action="store_true",
+        help="only list the decks found and the files that would be written; capture nothing",
     )
     parser.add_argument(
         "-o", "--output-dir", type=Path, default=Path.cwd(),
@@ -107,12 +112,17 @@ def download(playwright: Playwright, url: str, args: argparse.Namespace) -> None
         )
         log.info("Found %d Google Slides deck(s).", len(decks))
 
+    if args.dry_run:
+        plans = plan_decks(decks, args.name or name_from_url(url), args.output_dir, args.formats)
+        print(format_plan(url, plans))
+        return
+
     options = CaptureOptions(
         browser=args.browser, step_delay=args.delay, max_steps=args.max_steps, scale=args.scale
     )
     base_name = args.name or name_from_url(url)
     for index, deck in enumerate(decks, 1):
-        name = base_name if len(decks) == 1 else f"{base_name}_{index}"
+        name = deck_name(base_name, index, len(decks))
         out_dir = args.output_dir / name
         if args.skip_existing and outputs_exist(out_dir, name, args.formats):
             log.info("Skipping %s (already downloaded in %s)", name, out_dir.resolve())
