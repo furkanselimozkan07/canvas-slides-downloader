@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import argparse
+import functools
 import logging
 import sys
 from pathlib import Path
 
+from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import Playwright, sync_playwright
 
 from slides_downloader import __version__
@@ -16,6 +18,7 @@ from slides_downloader.discover import find_embedded_decks
 from slides_downloader.errors import CaptureError, SlidesDownloaderError
 from slides_downloader.export import DEFAULT_FORMATS, FORMATS, export, outputs_exist
 from slides_downloader.plan import deck_name, format_plan, plan_decks
+from slides_downloader.retry import retry_call
 from slides_downloader.urls import is_google_slides_url, name_from_url, parse_url_list, to_embed_url
 
 log = logging.getLogger("slides_downloader")
@@ -37,6 +40,13 @@ def _positive_float(value: str) -> float:
     number = float(value)
     if number <= 0:
         raise argparse.ArgumentTypeError("must be greater than 0")
+    return number
+
+
+def _non_negative_int(value: str) -> int:
+    number = int(value)
+    if number < 0:
+        raise argparse.ArgumentTypeError("must be 0 or greater")
     return number
 
 
@@ -97,9 +107,27 @@ def build_parser() -> argparse.ArgumentParser:
         "--max-steps", type=int, default=600,
         help="safety limit on slide/animation steps per deck (default: %(default)s)",
     )
+    parser.add_argument(
+        "--retries", type=_non_negative_int, default=2,
+        help="retries for a deck whose capture failed, with growing delays (default: %(default)s)",
+    )
+    parser.add_argument(
+        "--retry-delay", type=_positive_float, default=2.0,
+        help="seconds before the first retry; doubles each time (default: %(default)s)",
+    )
     parser.add_argument("-v", "--verbose", action="store_true", help="show debug output")
     parser.add_argument("-V", "--version", action="version", version=f"%(prog)s {__version__}")
     return parser
+
+
+def _capture_checked(playwright: Playwright, embed_url: str, options: CaptureOptions) -> list[bytes]:
+    images = capture_deck(playwright, embed_url, options, on_slide=lambda n: log.info("  slide %d", n))
+    if not images:
+        raise CaptureError(
+            "No slides were captured. Make sure the deck is published to the web "
+            "or shared with 'anyone with the link'."
+        )
+    return images
 
 
 def download(playwright: Playwright, url: str, args: argparse.Namespace) -> None:
@@ -129,12 +157,13 @@ def download(playwright: Playwright, url: str, args: argparse.Namespace) -> None
             continue
         embed_url = to_embed_url(deck)
         log.info("Capturing %s", embed_url)
-        images = capture_deck(playwright, embed_url, options, on_slide=lambda n: log.info("  slide %d", n))
-        if not images:
-            raise CaptureError(
-                "No slides were captured. Make sure the deck is published to the web "
-                "or shared with 'anyone with the link'."
-            )
+        images = retry_call(
+            functools.partial(_capture_checked, playwright, embed_url, options),
+            retries=args.retries,
+            exceptions=(PlaywrightError, CaptureError),
+            base=args.retry_delay,
+            what=f"Capturing {name}",
+        )
         paths = export(images, out_dir, name, args.formats)
         log.info("Done: %d slides", len(images))
         for path in paths:

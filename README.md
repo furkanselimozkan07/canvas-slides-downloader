@@ -89,6 +89,8 @@ slides-dl URL [URL ...] [options]
 | `-i, --input-file FILE` | | Read URLs from a text file, one per line (`-` for stdin; `#` comments allowed) |
 | `--skip-existing` | | Skip decks whose output files already exist |
 | `--dry-run` | | List the decks found on each page and the files that would be written, without capturing anything |
+| `--retries N` | `2` | Retry a deck whose capture failed (network hiccup, slow viewer) up to N times |
+| `--retry-delay SEC` | `2` | Wait before the first retry; doubles each time (2s, 4s, 8s, ...) |
 | `-v, --verbose` | | Debug output |
 
 Examples:
