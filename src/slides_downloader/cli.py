@@ -14,6 +14,7 @@ from playwright.sync_api import Playwright, sync_playwright
 from slides_downloader import __version__
 from slides_downloader.browser import BROWSER_CHOICES
 from slides_downloader.capture import CaptureOptions, capture_deck
+from slides_downloader.config import DEFAULT_CONFIG_PATH, load_config
 from slides_downloader.discover import find_embedded_decks
 from slides_downloader.errors import CaptureError, SlidesDownloaderError
 from slides_downloader.export import DEFAULT_FORMATS, FORMATS, export, outputs_exist
@@ -115,6 +116,10 @@ def build_parser() -> argparse.ArgumentParser:
         "--retry-delay", type=_positive_float, default=2.0,
         help="seconds before the first retry; doubles each time (default: %(default)s)",
     )
+    parser.add_argument(
+        "--config", type=Path, metavar="FILE",
+        help=f"TOML file with default option values (default: {DEFAULT_CONFIG_PATH} if present)",
+    )
     parser.add_argument("-v", "--verbose", action="store_true", help="show debug output")
     parser.add_argument("-V", "--version", action="version", version=f"%(prog)s {__version__}")
     return parser
@@ -173,8 +178,21 @@ def download(playwright: Playwright, url: str, args: argparse.Namespace) -> None
             log.info("  %s (PNG images)", out_dir.resolve())
 
 
+def _apply_config(parser: argparse.ArgumentParser, argv: list[str] | None) -> None:
+    """Load the config file (explicit ``--config`` or the default one) as parser defaults."""
+    explicit = parser.parse_known_args(argv)[0].config
+    path = explicit or DEFAULT_CONFIG_PATH
+    if explicit is None and not path.is_file():
+        return
+    try:
+        parser.set_defaults(**load_config(path))
+    except SlidesDownloaderError as exc:
+        parser.error(str(exc))
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
+    _apply_config(parser, argv)
     args = parser.parse_args(argv)
     if args.input_file:
         try:

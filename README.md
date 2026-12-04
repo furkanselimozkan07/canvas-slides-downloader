@@ -91,7 +91,24 @@ slides-dl URL [URL ...] [options]
 | `--dry-run` | | List the decks found on each page and the files that would be written, without capturing anything |
 | `--retries N` | `2` | Retry a deck whose capture failed (network hiccup, slow viewer) up to N times |
 | `--retry-delay SEC` | `2` | Wait before the first retry; doubles each time (2s, 4s, 8s, ...) |
+| `--config FILE` | `~/.slides-downloader/config.toml` | TOML file with default option values (see below) |
 | `-v, --verbose` | | Debug output |
+
+### Config file
+
+Put your usual options in `~/.slides-downloader/config.toml` (or pass `--config FILE`).
+Keys are the option names with underscores; command-line flags always win.
+
+```toml
+output_dir = "~/Documents/slides"
+formats = ["pdf"]        # or "pdf,pptx"
+browser = "chrome"
+skip_existing = true
+retries = 3
+```
+
+Valid keys: `output_dir`, `formats`, `browser`, `profile_dir`, `skip_existing`, `login_timeout`,
+`delay`, `scale`, `max_steps`, `retries`, `retry_delay`. Unknown keys and invalid values are reported as errors.
 
 Examples:
 

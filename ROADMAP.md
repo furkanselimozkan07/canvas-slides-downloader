@@ -14,13 +14,14 @@ LMS permissions.
 - [ ] Course-level mode: crawl a Canvas modules page for all slide pages
 - [x] Retry failed decks with increasing delay (`--retries`, `--retry-delay`)
 - [ ] Progress bar instead of per-slide log lines
-- [ ] Config file (`~/.slides-downloader/config.toml`) for default options
+- [x] Config file (`~/.slides-downloader/config.toml`) for default options
 - [ ] Moodle-specific discovery tests with saved HTML fixtures
 - [ ] Optional PDF page size / compression settings
 - [ ] Release workflow publishing to PyPI
 
 ## Changelog
 
+- 2026-12-04: Added TOML config file (`--config`, default `~/.slides-downloader/config.toml`) with validated defaults that CLI flags override; new `config` module and tests.
 - 2026-11-27: Added `--retries`/`--retry-delay`: failed deck captures are retried with exponential backoff (new `retry` module); tests added.
 - 2026-11-15: Added `--dry-run` (lists decks and planned output files without capturing) and a pure `plan` module; tests added.
 - 2026-11-01: Added `-i/--input-file` (URL list files, `-` for stdin) and `--skip-existing`; tests added.
